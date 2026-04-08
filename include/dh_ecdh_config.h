@@ -338,7 +338,6 @@ bool set_ecdh(SSL_CTX *ctx) {
     the defaults alone — matching the approach taken for DH parameters
     via SSL_CTX_set_dh_auto().
   */
-  (void)ctx;
 #elif OPENSSL_VERSION_NUMBER >= 0x10002000L
   int groups[] = {NID_X9_62_prime256v1, NID_secp384r1, NID_secp521r1};
   int group_size = sizeof(groups) / sizeof(int);
