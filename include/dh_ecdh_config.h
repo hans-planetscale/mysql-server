@@ -329,17 +329,17 @@ bool set_dh(SSL_CTX *ctx) {
     @retval true  Error
 */
 bool set_ecdh(SSL_CTX *ctx) {
-#if OPENSSL_VERSION_NUMBER < 0x10002000L
-  EC_KEY *eckey = nullptr;
-  /* We choose NID_X9_62_prime256v1 curve. */
-  eckey = EC_KEY_new_by_curve_name(NID_X9_62_prime256v1);
-  if (SSL_CTX_set_tmp_ecdh(ctx, eckey) != 1) {
-    if (eckey) EC_KEY_free(eckey);
-    return true;
-  }
-  if (eckey) EC_KEY_free(eckey);
-#else /* OPENSSL_VERSION_NUMBER < 0x10002000L */
-
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+  /*
+    OpenSSL 3.0+ defaults already include the NIST curves (P-256, P-384,
+    P-521) plus X25519.  Newer releases (3.5+) add ML-KEM hybrid groups
+    to the default list.  Overriding with a fixed NID array prevents any
+    groups that are not in that array from being negotiated, so we leave
+    the defaults alone — matching the approach taken for DH parameters
+    via SSL_CTX_set_dh_auto().
+  */
+  (void)ctx;
+#elif OPENSSL_VERSION_NUMBER >= 0x10002000L
   int groups[] = {NID_X9_62_prime256v1, NID_secp384r1, NID_secp521r1};
   int group_size = sizeof(groups) / sizeof(int);
 #if OPENSSL_VERSION_NUMBER >= 0x10100000L
@@ -348,8 +348,15 @@ bool set_ecdh(SSL_CTX *ctx) {
   if (SSL_CTX_set1_curves(ctx, groups, group_size) == 0) return true;
   if (SSL_CTX_set_ecdh_auto(ctx, 1) == 0) return true;
 #endif /* OPENSSL_VERSION_NUMBER >= 0x10100000L */
-
-#endif /* OPENSSL_VERSION_NUMBER < 0x10002000L */
+#else  /* OPENSSL_VERSION_NUMBER >= 0x10002000L */
+  EC_KEY *eckey = nullptr;
+  eckey = EC_KEY_new_by_curve_name(NID_X9_62_prime256v1);
+  if (SSL_CTX_set_tmp_ecdh(ctx, eckey) != 1) {
+    if (eckey) EC_KEY_free(eckey);
+    return true;
+  }
+  if (eckey) EC_KEY_free(eckey);
+#endif /* OPENSSL_VERSION_NUMBER >= 0x30000000L */
   return false;
 }
 
